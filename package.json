@@ -32,7 +32,6 @@
     "styled-components": "^6.0.0"
   },
   "overrides": {
-    "@strapi/design-system": "2.2.0",
     "@codemirror/language": "6.12.4",
     "@strapi/admin": "$@strapi/strapi"
   },
