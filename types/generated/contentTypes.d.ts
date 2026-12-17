@@ -651,6 +651,15 @@ export interface ApiMainPageMainPage extends Struct.SingleTypeSchema {
     timestamps: true;
   };
   attributes: {
+    clinicIntro: Schema.Attribute.RichText &
+      Schema.Attribute.CustomField<
+        'plugin::ckeditor5.CKEditor',
+        {
+          preset: 'defaultHtml';
+        }
+      >;
+    clinicIntroTitle: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'\u041E \u043A\u043B\u0438\u043D\u0438\u043A\u0435'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

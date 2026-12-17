@@ -35,5 +35,45 @@ module.exports = {
    * This gives you an opportunity to set up your data model,
    * run jobs, or perform some special logic.
    */
-  bootstrap(/*{ strapi }*/) {},
+  async bootstrap({ strapi }) {
+    const ctService = strapi.plugin('content-manager')?.service('content-types');
+    const contentType = ctService?.findContentType('api::main-page.main-page');
+    if (!contentType) return;
+
+    const configuration = await ctService.findConfiguration(contentType);
+    const edit = configuration?.layouts?.edit;
+    if (!Array.isArray(edit)) return;
+
+    const flatFields = edit.flat();
+    const titleField = flatFields.find((field) => field.name === 'clinicIntroTitle');
+    const introField = flatFields.find((field) => field.name === 'clinicIntro');
+    if (!titleField || !introField) return;
+
+    const grouped = new Set(['clinicIntroTitle', 'clinicIntro']);
+    const nextEdit = [];
+    let inserted = false;
+
+    for (const row of edit) {
+      const hasIntro = row.some((field) => field.name === 'clinicIntro');
+      const remaining = row.filter((field) => !grouped.has(field.name));
+      if (remaining.length > 0) {
+        nextEdit.push(remaining);
+      }
+      if (hasIntro && !inserted) {
+        nextEdit.push([{ ...titleField, size: 12 }]);
+        nextEdit.push([{ ...introField }]);
+        inserted = true;
+      }
+    }
+
+    if (JSON.stringify(nextEdit) !== JSON.stringify(edit)) {
+      await ctService.updateConfiguration(contentType, {
+        ...configuration,
+        layouts: {
+          ...configuration.layouts,
+          edit: nextEdit,
+        },
+      });
+    }
+  },
 };

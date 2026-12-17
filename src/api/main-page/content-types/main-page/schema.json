@@ -34,6 +34,17 @@
       ],
       "type": "media",
       "multiple": false
+    },
+    "clinicIntroTitle": {
+      "type": "string",
+      "default": "О клинике"
+    },
+    "clinicIntro": {
+      "type": "customField",
+      "customField": "plugin::ckeditor5.CKEditor",
+      "options": {
+        "preset": "defaultHtml"
+      }
     }
   }
 }
