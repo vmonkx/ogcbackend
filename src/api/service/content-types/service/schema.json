@@ -105,6 +105,11 @@
       "relation": "manyToMany",
       "target": "api::problem.problem",
       "mappedBy": "services"
+    },
+    "faq": {
+      "type": "component",
+      "component": "service-components.faq-item",
+      "repeatable": true
     }
   }
 }

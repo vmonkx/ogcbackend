@@ -2,6 +2,26 @@
 const getGradient = require("./helpers/getGradient");
 const registerPriceSync = require("./helpers/registerPriceSync");
 
+async function updateEditLayout(ctService, uid, transform) {
+  const contentType = ctService.findContentType(uid);
+  if (!contentType) return;
+
+  const configuration = await ctService.findConfiguration(contentType);
+  const edit = configuration?.layouts?.edit;
+  if (!Array.isArray(edit)) return;
+
+  const nextEdit = transform(edit);
+  if (nextEdit && JSON.stringify(nextEdit) !== JSON.stringify(edit)) {
+    await ctService.updateConfiguration(contentType, {
+      ...configuration,
+      layouts: {
+        ...configuration.layouts,
+        edit: nextEdit,
+      },
+    });
+  }
+}
+
 module.exports = {
   /**
    * An asynchronous register function that runs before
@@ -37,43 +57,51 @@ module.exports = {
    */
   async bootstrap({ strapi }) {
     const ctService = strapi.plugin('content-manager')?.service('content-types');
-    const contentType = ctService?.findContentType('api::main-page.main-page');
-    if (!contentType) return;
+    if (!ctService) return;
 
-    const configuration = await ctService.findConfiguration(contentType);
-    const edit = configuration?.layouts?.edit;
-    if (!Array.isArray(edit)) return;
+    await updateEditLayout(ctService, 'api::main-page.main-page', (edit) => {
+      const flatFields = edit.flat();
+      const titleField = flatFields.find((field) => field.name === 'clinicIntroTitle');
+      const introField = flatFields.find((field) => field.name === 'clinicIntro');
+      if (!titleField || !introField) return null;
 
-    const flatFields = edit.flat();
-    const titleField = flatFields.find((field) => field.name === 'clinicIntroTitle');
-    const introField = flatFields.find((field) => field.name === 'clinicIntro');
-    if (!titleField || !introField) return;
+      const grouped = new Set(['clinicIntroTitle', 'clinicIntro']);
+      const nextEdit = [];
+      let inserted = false;
 
-    const grouped = new Set(['clinicIntroTitle', 'clinicIntro']);
-    const nextEdit = [];
-    let inserted = false;
-
-    for (const row of edit) {
-      const hasIntro = row.some((field) => field.name === 'clinicIntro');
-      const remaining = row.filter((field) => !grouped.has(field.name));
-      if (remaining.length > 0) {
-        nextEdit.push(remaining);
+      for (const row of edit) {
+        const hasIntro = row.some((field) => field.name === 'clinicIntro');
+        const remaining = row.filter((field) => !grouped.has(field.name));
+        if (remaining.length > 0) {
+          nextEdit.push(remaining);
+        }
+        if (hasIntro && !inserted) {
+          nextEdit.push([{ ...titleField, size: 12 }]);
+          nextEdit.push([{ ...introField }]);
+          inserted = true;
+        }
       }
-      if (hasIntro && !inserted) {
-        nextEdit.push([{ ...titleField, size: 12 }]);
-        nextEdit.push([{ ...introField }]);
-        inserted = true;
-      }
-    }
 
-    if (JSON.stringify(nextEdit) !== JSON.stringify(edit)) {
-      await ctService.updateConfiguration(contentType, {
-        ...configuration,
-        layouts: {
-          ...configuration.layouts,
-          edit: nextEdit,
-        },
-      });
-    }
+      return nextEdit;
+    });
+
+    await updateEditLayout(ctService, 'api::service.service', (edit) => {
+      const flatFields = edit.flat();
+      const faqField = flatFields.find((field) => field.name === 'faq');
+      if (!faqField || !flatFields.some((field) => field.name === 'video')) return null;
+
+      const nextEdit = [];
+      for (const row of edit) {
+        const remaining = row.filter((field) => field.name !== 'faq');
+        if (remaining.length > 0) {
+          nextEdit.push(remaining);
+        }
+        if (row.some((field) => field.name === 'video')) {
+          nextEdit.push([{ ...faqField }]);
+        }
+      }
+
+      return nextEdit;
+    });
   },
 };

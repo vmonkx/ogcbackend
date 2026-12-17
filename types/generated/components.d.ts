@@ -327,6 +327,19 @@ export interface ServiceComponentsCoverColor extends Struct.ComponentSchema {
   };
 }
 
+export interface ServiceComponentsFaqItem extends Struct.ComponentSchema {
+  collectionName: 'components_service_components_faq_items';
+  info: {
+    description: '';
+    displayName: 'FaqItem';
+    icon: 'question';
+  };
+  attributes: {
+    answer: Schema.Attribute.Text & Schema.Attribute.Required;
+    question: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface ServiceComponentsListAdvantage extends Struct.ComponentSchema {
   collectionName: 'components_service_components_list_advantages';
   info: {
@@ -469,6 +482,7 @@ declare module '@strapi/strapi' {
       'service-components.compare-item': ServiceComponentsCompareItem;
       'service-components.compare-section': ServiceComponentsCompareSection;
       'service-components.cover-color': ServiceComponentsCoverColor;
+      'service-components.faq-item': ServiceComponentsFaqItem;
       'service-components.list-advantage': ServiceComponentsListAdvantage;
       'service-components.meta': ServiceComponentsMeta;
       'service-components.price-item': ServiceComponentsPriceItem;
